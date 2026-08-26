@@ -6,7 +6,9 @@ import { createPrivateDownloadUrl } from '@/utils/privateStorage'
 const MAX_DOWNLOADS = 15
 // Ventana de gracia: varias peticiones seguidas con el mismo token (reintentos
 // del navegador, "abrir en Safari" desde el email, URL firmada caducada antes
-// de que arrancase la descarga…) cuentan como UNA sola descarga.
+// de que arrancase la descarga…) cuentan como UNA sola descarga. Se mide con
+// `updatedAt` del pedido, que Payload refresca en cada descarga contabilizada,
+// para no añadir columnas nuevas a la base de datos.
 const GRACE_MS = 15 * 60 * 1000
 // Duración de la URL firmada de R2. 60s era demasiado justo en móvil.
 const PRESIGNED_TTL_S = 300
@@ -67,7 +69,7 @@ export async function GET(req: NextRequest) {
   }
 
   const now = Date.now()
-  const lastAt = order.lastDownloadAt ? new Date(order.lastDownloadAt).getTime() : 0
+  const lastAt = order.updatedAt ? new Date(order.updatedAt).getTime() : 0
   const withinGrace = lastAt > 0 && now - lastAt < GRACE_MS
 
   if (!withinGrace && (order.downloadCount ?? 0) >= MAX_DOWNLOADS) {
@@ -95,16 +97,13 @@ export async function GET(req: NextRequest) {
   const presignedUrl = await createPrivateDownloadUrl(objectKey, downloadFilename, PRESIGNED_TTL_S)
 
   // Solo se incrementa cuando hay entrega real y fuera de la ventana de gracia.
-  await payload.update({
-    collection: 'orders',
-    id: order.id,
-    data: withinGrace
-      ? { lastDownloadAt: new Date(now).toISOString() }
-      : {
-          downloadCount: (order.downloadCount ?? 0) + 1,
-          lastDownloadAt: new Date(now).toISOString(),
-        },
-  })
+  if (!withinGrace) {
+    await payload.update({
+      collection: 'orders',
+      id: order.id,
+      data: { downloadCount: (order.downloadCount ?? 0) + 1 },
+    })
+  }
 
   console.log(
     `[Products Download] Pedido ${order.orderId} — descarga ${
