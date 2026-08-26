@@ -41,8 +41,8 @@ export async function sendProductDeliveryEmail({
               Descargar (PDF)
             </a>
           </p>
-          <p style="color:#666;font-size:13px">El enlace es personal, caduca en 72 horas
-          y solo se puede usar unas pocas veces. Referencia del pedido: ${orderId}.</p>
+          <p style="color:#666;font-size:13px">El enlace es personal y está disponible
+          durante 30 días. Referencia del pedido: ${orderId}.</p>
           <p style="color:#666;font-size:13px">Si tienes cualquier problema, responde a este email.</p>
         </div>
       `,
