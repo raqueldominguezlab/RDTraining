@@ -6,8 +6,8 @@ import { verifyRedsysSignature } from '@/utils/redsysSignature'
 import { sendProductDeliveryEmail } from '@/utils/sendProductDeliveryEmail'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rdtraining.es'
-const DOWNLOAD_EXPIRY_MS = 72 * 60 * 60 * 1000 // 72h
-const MAX_DOWNLOADS = 5
+const DOWNLOAD_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000 // 30 días
+const MAX_DOWNLOADS = 15
 
 // POST /api/products/notify — webhook servidor-a-servidor de Redsys.
 // AQUÍ (y solo aquí) se confirma la venta y se dispara el email con el PDF.
@@ -83,7 +83,9 @@ export async function POST(req: NextRequest) {
   const productId = typeof order.product === 'object' ? order.product.id : order.product
   const product = await payload.findByID({ collection: 'products', id: productId })
 
-  const downloadUrl = `${SITE_URL}/api/products/download?token=${downloadToken}`
+  // Enlazamos a la página intermedia, no al endpoint: los escáneres de
+  // enlaces del correo abren la página y no consumen descargas.
+  const downloadUrl = `${SITE_URL}/descarga?token=${downloadToken}`
   const emailResult = await sendProductDeliveryEmail({
     to: order.email,
     productTitle: String(product.title),
@@ -108,6 +110,7 @@ export async function POST(req: NextRequest) {
       downloadToken,
       downloadExpiresAt,
       downloadCount: 0,
+      lastDownloadAt: null,
     },
   })
 
