@@ -9,7 +9,7 @@ export const Orders: CollectionConfig = {
   slug: 'orders',
   admin: {
     useAsTitle: 'orderId',
-    defaultColumns: ['orderId', 'product', 'email', 'status', 'createdAt'],
+    defaultColumns: ['orderId', 'product', 'email', 'status', 'downloadCount', 'createdAt'],
   },
   fields: [
     {
@@ -64,6 +64,18 @@ export const Orders: CollectionConfig = {
       name: 'downloadCount',
       type: 'number',
       defaultValue: 0,
+      admin: {
+        description:
+          'Descargas consumidas. Ponlo a 0 para volver a dar acceso al cliente sin cambiar el enlace.',
+      },
+    },
+    {
+      name: 'lastDownloadAt',
+      type: 'date',
+      admin: {
+        description:
+          'Última descarga. Las peticiones repetidas dentro de los 15 min siguientes no suman al contador.',
+      },
     },
     {
       name: 'reminderSentAt',
