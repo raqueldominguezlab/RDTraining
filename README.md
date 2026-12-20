@@ -1,6 +1,6 @@
 # rdominguezg — Web de Entrenamiento Personal
 
-Sitio web de Rocío Domínguez, entrenadora personal especializada en Hyrox. Construido con **Next.js 15**, **Payload CMS 3** y desplegado en **Vercel** con almacenamiento de media en **Cloudflare R2**.
+Sitio web de Raquel Domínguez, entrenadora personal especializada en Hyrox. Construido con **Next.js 15**, **Payload CMS 3** y desplegado en **Vercel** con almacenamiento de media en **Cloudflare R2**.
 
 ---
 
