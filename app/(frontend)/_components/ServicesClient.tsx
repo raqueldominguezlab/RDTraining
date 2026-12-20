@@ -16,6 +16,7 @@ type Product = {
 
 type Service = {
   id: string
+  slug?: string
   title: string
   shortDescription: string
   icon: string
@@ -182,7 +183,7 @@ export default function ServicesClient({ services, products = [], id, locale = '
                 {service.ctaText && (
                   <a
                     href={(() => {
-                      const base = service.ctaLink || `/pago?servicio=${encodeURIComponent(service.title)}${service.price?.amount ? `&amount=${service.price.amount}` : ''}`
+                      const base = service.ctaLink || `/pago?servicio=${encodeURIComponent(service.slug || service.title)}`
                       const sep = base.includes('?') ? '&' : '?'
                       return `${base}${sep}locale=${locale}`
                     })()}

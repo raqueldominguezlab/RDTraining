@@ -183,6 +183,7 @@ async function fetchServices(payload: any, locale: 'es' | 'en') {
 
     return result.docs.map((service: any) => ({
       id: service.id,
+      slug: service.slug,
       title: service.title,
       shortDescription: service.shortDescription,
       icon: service.icon,

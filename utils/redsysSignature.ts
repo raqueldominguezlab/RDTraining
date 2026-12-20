@@ -1,9 +1,7 @@
-import { createCipheriv, createHmac } from 'crypto'
+import { createCipheriv, createHmac, randomInt } from 'crypto'
 
-// Firma Redsys (HMAC_SHA256_V1) para el flujo de productos de pago único.
-// Copia deliberada de la lógica de app/api/payment/route.ts y
-// app/api/payment/notification/route.ts: se mantiene aparte para no tocar ni
-// arriesgar el flujo de pago de suscripciones que ya está en producción.
+// Firma Redsys (HMAC_SHA256_V1) compartida por el pago de planes
+// (app/api/payment/*) y el de productos de pago único (app/api/products/*).
 
 const SECRET_KEY = process.env.REDSYS_SECRET_KEY ?? ''
 
@@ -62,7 +60,28 @@ export function generateProductOrderNumber(): string {
   const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
   const random = Array.from(
     { length: 8 },
-    () => chars[Math.floor(Math.random() * chars.length)]
+    () => chars[randomInt(chars.length)]
   ).join('')
   return `${mm}${dd}${random}`
+}
+
+/** Decodifica Ds_MerchantParameters (Redsys puede usar base64 normal o URL-safe). */
+export function decodeRedsysParams(merchantParamsB64: string): Record<string, string> | null {
+  try {
+    const normalized = merchantParamsB64.replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(Buffer.from(normalized, 'base64').toString('utf8'))
+  } catch {
+    return null
+  }
+}
+
+/** Ds_Response 0000–0099 = pago autorizado. */
+export function isRedsysApproved(dsResponse: string | undefined): boolean {
+  const code = Number(dsResponse ?? 9999)
+  return Number.isFinite(code) && code >= 0 && code <= 99
+}
+
+/** 9915 = el titular canceló el pago en la página de Redsys. */
+export function isRedsysCancelled(dsResponse: string | undefined): boolean {
+  return Number(dsResponse) === 9915
 }

@@ -10,6 +10,8 @@ export default function ContactContent() {
   const amount = searchParams.get('amount') || ''
   const localeParam = searchParams.get('locale')
   const paymentCompleted = searchParams.get('paymentCompleted') === 'true'
+  const pedidoParam = searchParams.get('pedido') || ''
+  const pedido = /^\d{4}[A-Z0-9]{8}$/.test(pedidoParam) ? pedidoParam : ''
   const [locale, setLocale] = useState<'es' | 'en'>('es')
 
   useEffect(() => {
@@ -27,5 +29,5 @@ export default function ContactContent() {
     }
   }, [localeParam])
 
-  return <ContactForm servicio={servicio} amount={amount} locale={locale} paymentCompleted={paymentCompleted} />
+  return <ContactForm servicio={servicio} amount={amount} locale={locale} paymentCompleted={paymentCompleted} pedido={pedido} />
 }

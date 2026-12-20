@@ -5,7 +5,7 @@ export async function POST(request: NextRequest) {
   try {
     // Parsear el body
     const body = await request.json()
-    const { nombre, apellidos, email, objetivos, servicio, dni, direccion } = body
+    const { nombre, apellidos, email, objetivos, servicio, dni, direccion, pedido } = body
 
     // Validación de campos requeridos
     if (!nombre || !apellidos || !email || !objetivos) {
@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
       servicio: servicio || 'No especificado',
       dni: dni?.trim() || '',
       direccion: direccion?.trim() || '',
+      pedido: typeof pedido === 'string' && /^\d{4}[A-Z0-9]{8}$/.test(pedido) ? pedido : '',
     })
 
     if (!result.success) {

@@ -22,6 +22,7 @@ type HeroData = {
 
 type Service = {
   id: string
+  slug?: string
   title: string
   shortDescription: string
   icon: string

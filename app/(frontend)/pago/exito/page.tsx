@@ -6,9 +6,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-// Fallback landing shown by Redsys URLOK redirect (when InSite flow fails to
-// handle the response client-side). In the happy path the user never reaches
-// this page directly — PagoContent handles success inline.
+// Página solo informativa: cualquiera puede abrirla sin pagar, así que NO
+// concede nada. La confirmación real (y el email al cliente) la envía
+// app/api/payment/notification cuando llega la notificación firmada de Redsys.
 export default function PagoExitoPage() {
   return (
     <section className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
@@ -23,9 +23,10 @@ export default function PagoExitoPage() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">¡Pago completado!</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">¡Gracias!</h1>
         <p className="text-gray-600 dark:text-gray-300 mb-8">
-          Tu pago se ha procesado correctamente. Te enviaremos la confirmación por email en breve.
+          Si el pago se ha completado, en unos minutos recibirás la confirmación en el email que nos indicaste.
+          Si no te llega, revisa la carpeta de spam o escríbenos.
         </p>
         <Link
           href="/"

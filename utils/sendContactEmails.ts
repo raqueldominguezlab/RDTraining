@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { escapeHtml } from '@/utils/servicePricing'
 
 interface ContactFormData {
   nombre: string
@@ -8,6 +9,7 @@ interface ContactFormData {
   servicio: string
   dni?: string
   direccion?: string
+  pedido?: string
 }
 
 interface SendEmailResponse {
@@ -34,6 +36,18 @@ export async function sendContactEmails(
       }
     }
 
+    // Escapar todo lo que escribe el usuario antes de meterlo en el HTML
+    data = {
+      ...data,
+      nombre: escapeHtml(data.nombre),
+      apellidos: escapeHtml(data.apellidos),
+      email: escapeHtml(data.email),
+      objetivos: escapeHtml(data.objetivos),
+      servicio: escapeHtml(data.servicio),
+      dni: data.dni ? escapeHtml(data.dni) : '',
+      direccion: data.direccion ? escapeHtml(data.direccion) : '',
+    }
+
     const emailFrom = process.env.CONTACT_EMAIL_FROM || 'noreply@rdtraining.es'
     const emailTo = process.env.CONTACT_EMAIL_TO || 'info@rdtraining.es'
 
@@ -41,9 +55,16 @@ export async function sendContactEmails(
     const adminEmailPromise = resend.emails.send({
       from: emailFrom,
       to: emailTo,
-      subject: `Nuevo contacto: ${data.nombre} ${data.apellidos}`,
+      subject: data.pedido
+        ? `Datos tras el pago (pedido ${data.pedido}): ${data.nombre} ${data.apellidos}`
+        : `Nuevo contacto: ${data.nombre} ${data.apellidos}`,
       html: `
-        <h2>Nuevo contacto recibido</h2>
+        <h2>${data.pedido ? 'Datos enviados después del pago' : 'Nuevo contacto recibido'}</h2>${data.pedido ? `
+        <p style="background:#fef3c7;padding:10px;border-radius:6px">
+          <strong>Pedido ${data.pedido}.</strong> Este formulario se puede rellenar sin haber pagado.
+          Antes de dar de alta, comprueba que te ha llegado el aviso
+          «✅ Pago confirmado» con este mismo número de pedido.
+        </p>` : ''}
         <p><strong>Nombre:</strong> ${data.nombre} ${data.apellidos}</p>
         <p><strong>Email:</strong> ${data.email}</p>
         <p><strong>Servicio:</strong> ${data.servicio}</p>${data.dni ? `

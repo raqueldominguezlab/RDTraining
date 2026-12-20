@@ -1,32 +1,19 @@
 import { NextRequest } from 'next/server'
-import { createCipheriv, createHmac } from 'crypto'
+import {
+  decodeRedsysParams,
+  isRedsysApproved,
+  verifyRedsysSignature,
+} from '@/utils/redsysSignature'
+import { decodeBuyerData, getCheckoutService } from '@/utils/servicePricing'
+import { sendServicePaymentEmails } from '@/utils/sendServicePaymentEmails'
 
-// Redsys sends a POST notification (server-to-server) after the user completes
-// (or fails) payment on their page. This endpoint verifies the signature and
-// logs the result. Extend with your own business logic (update DB, send email…).
-
-const SECRET_KEY = process.env.REDSYS_SECRET_KEY ?? ''
-
-function encrypt3DES(data: string, key: Buffer): Buffer {
-  const iv = Buffer.alloc(8, 0)
-  const cipher = createCipheriv('des-ede3-cbc', key, iv)
-  return Buffer.concat([cipher.update(Buffer.from(data, 'utf8')), cipher.final()])
-}
-
-function verifySignature(orderNumber: string, merchantParamsB64: string, signatureReceived: string): boolean {
-  const keyDecoded = Buffer.from(SECRET_KEY, 'base64')
-  const diversifiedKey = encrypt3DES(orderNumber, keyDecoded)
-  const hmac = createHmac('sha256', diversifiedKey)
-  hmac.update(merchantParamsB64)
-  const expected = hmac.digest('base64')
-
-  // Redsys uses URL-safe base64 in notifications — normalize both before comparing
-  const normalize = (s: string) => s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-  return normalize(expected) === normalize(signatureReceived)
-}
+// Redsys envía esta notificación servidor-a-servidor cuando termina el pago.
+// ES LA ÚNICA PRUEBA FIABLE DE COBRO: la página /contacto?paymentCompleted=true
+// y /pago/exito se pueden abrir sin pagar. Solo aquí se avisa a Raquel de que
+// el pago está confirmado y se manda la confirmación al cliente.
 
 export async function POST(req: NextRequest) {
-  if (!SECRET_KEY) {
+  if (!process.env.REDSYS_SECRET_KEY) {
     return new Response('Not configured', { status: 503 })
   }
 
@@ -44,30 +31,50 @@ export async function POST(req: NextRequest) {
     return new Response('Missing fields', { status: 400 })
   }
 
-  let decoded: Record<string, string>
-  try {
-    decoded = JSON.parse(Buffer.from(merchantParamsB64, 'base64').toString('utf8'))
-  } catch {
+  const decoded = decodeRedsysParams(merchantParamsB64)
+  if (!decoded) {
     return new Response('Invalid params', { status: 400 })
   }
 
+  // La firma usa el mismo relleno con ceros que al crear el pago
+  // (antes se usaba PKCS#7 aquí y la verificación fallaba siempre).
   const orderNumber = decoded.Ds_Order ?? ''
-  if (!verifySignature(orderNumber, merchantParamsB64, signatureReceived)) {
+  if (!verifyRedsysSignature(orderNumber, merchantParamsB64, signatureReceived)) {
     console.error('[Payment Notification] Invalid signature for order:', orderNumber)
     return new Response('Invalid signature', { status: 403 })
   }
 
-  const dsResponse = Number(decoded.Ds_Response ?? 9999)
-  const approved   = dsResponse >= 0 && dsResponse <= 99
-
-  if (approved) {
-    console.log(`[Payment Notification] ✅ Order ${orderNumber} approved (code ${dsResponse}, auth ${decoded.Ds_AuthorisationCode})`)
-    // TODO: Update order status in database, send confirmation email, etc.
-  } else {
-    console.log(`[Payment Notification] ❌ Order ${orderNumber} denied (code ${dsResponse})`)
-    // TODO: Mark order as failed
+  if (!isRedsysApproved(decoded.Ds_Response)) {
+    console.log(`[Payment Notification] ❌ Order ${orderNumber} denied (code ${decoded.Ds_Response})`)
+    return new Response('OK', { status: 200 })
   }
 
-  // Redsys expects HTTP 200 to acknowledge receipt
+  const buyer = decodeBuyerData(decoded.Ds_MerchantData)
+  const paidCents = Number(decoded.Ds_Amount ?? 0)
+
+  if (!buyer) {
+    // Pago de un enlace antiguo (sin datos del comprador). Avisamos igualmente.
+    console.error(`[Payment Notification] ⚠️ Order ${orderNumber} approved without buyer data`)
+  }
+
+  const service = buyer?.s ? await getCheckoutService(buyer.s, buyer.l) : null
+
+  const result = await sendServicePaymentEmails({
+    orderId: orderNumber,
+    buyer: buyer ?? { s: '', n: '(sin datos)', e: process.env.CONTACT_EMAIL_TO || 'info@rdtraining.es', l: 'es' },
+    serviceTitle: service?.title ?? (buyer?.s || 'Servicio'),
+    paidCents,
+    expectedCents: service?.amountCents ?? null,
+    authCode: decoded.Ds_AuthorisationCode,
+    payMethod: decoded.Ds_ProcessedPayMethod,
+  })
+
+  if (!result.success) {
+    // Respondemos error para que Redsys reintente la notificación
+    console.error('[Payment Notification] Error enviando aviso de pago:', result.error)
+    return new Response('Email error', { status: 500 })
+  }
+
+  console.log(`[Payment Notification] ✅ Order ${orderNumber} approved (code ${decoded.Ds_Response}, ${paidCents}c)`)
   return new Response('OK', { status: 200 })
 }

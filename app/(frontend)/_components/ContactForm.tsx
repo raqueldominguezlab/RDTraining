@@ -55,9 +55,10 @@ interface ContactFormProps {
   amount?: string
   locale?: 'es' | 'en'
   paymentCompleted?: boolean
+  pedido?: string
 }
 
-export default function ContactForm({ servicio, amount = '', locale = 'es', paymentCompleted = false }: ContactFormProps) {
+export default function ContactForm({ servicio, amount = '', locale = 'es', paymentCompleted = false, pedido = '' }: ContactFormProps) {
   const tr = t[locale]
   const [formData, setFormData] = useState({
     servicio,
@@ -88,7 +89,7 @@ export default function ContactForm({ servicio, amount = '', locale = 'es', paym
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, ...(paymentCompleted && pedido ? { pedido } : {}) }),
       })
 
       const data = await response.json()
