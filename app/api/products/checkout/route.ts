@@ -15,6 +15,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://planes.rdtraining.
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// Marca en el número de pedido de dónde viene la venta (ver SALE_ORIGINS).
+const ORIGIN_MARKS = new Map([
+  ['clientes', 'CLIE'],
+  ['test', 'TEST'],
+])
+
 // POST /api/products/checkout — inicia el pago de un producto de pago único.
 // El precio SIEMPRE se lee del producto en Payload, nunca del cliente.
 export async function POST(req: NextRequest) {
@@ -22,7 +28,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Payment gateway not configured' }, { status: 503 })
   }
 
-  let body: { slug?: string; email?: string; payMethod?: string }
+  let body: { slug?: string; email?: string; payMethod?: string; origen?: string }
   try {
     body = await req.json()
   } catch {
@@ -56,7 +62,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Producto no disponible' }, { status: 404 })
   }
 
-  const orderId = generateProductOrderNumber()
+  const orderId = generateProductOrderNumber(ORIGIN_MARKS.get(String(body.origen)))
 
   await payload.create({
     collection: 'orders',

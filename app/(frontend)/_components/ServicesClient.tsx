@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { suggestEmail } from '@/utils/suggestEmail'
 
-type Product = {
+export type Product = {
   id: string
   slug: string
   title: string
@@ -217,7 +217,9 @@ export default function ServicesClient({ services, products = [], id, locale = '
 
 const productText = {
   es: {
+    emailLabel: 'Tu email, para enviarte el plan',
     emailPlaceholder: 'tu@email.com',
+    emailNeeded: 'Escribe tu email y vuelve a pulsar el botón.',
     buyButton: (price: string) => `Comprar — ${price}`,
     bizumButton: 'Pagar con Bizum',
     loading: 'Conectando con tu banco…',
@@ -230,7 +232,9 @@ const productText = {
     unexpectedError: 'Error inesperado, inténtalo de nuevo',
   },
   en: {
+    emailLabel: 'Your email, so we can send you the plan',
     emailPlaceholder: 'you@email.com',
+    emailNeeded: 'Enter your email and press the button again.',
     buyButton: (price: string) => `Buy — ${price}`,
     bizumButton: 'Pay with Bizum',
     loading: 'Connecting to your bank…',
@@ -244,12 +248,23 @@ const productText = {
   },
 } as const
 
-function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 'en' }) {
+// `origen` dice de qué campaña viene la venta; si no, se mira ?de= en la dirección.
+export function ProductBuyCard({
+  product,
+  locale,
+  origen,
+}: {
+  product: Product
+  locale: 'es' | 'en'
+  origen?: string
+}) {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Email por el que ya hemos preguntado; si lo deja igual, se da por bueno.
   const [checkedEmail, setCheckedEmail] = useState<string | null>(null)
+  const emailId = useId()
+  const emailInput = useRef<HTMLInputElement>(null)
   const tr = productText[locale]
   const suggestion = checkedEmail === email ? suggestEmail(email) : null
 
@@ -260,6 +275,11 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
 
   const handleBuy = useCallback(async (payMethod: 'card' | 'bizum' = 'card') => {
     setError(null)
+    if (!/^\s*[^\s@]+@[^\s@]+\.[^\s@]+\s*$/.test(email)) {
+      setError(tr.emailNeeded)
+      emailInput.current?.focus()
+      return
+    }
     if (checkedEmail !== email && suggestEmail(email)) {
       setCheckedEmail(email)
       return
@@ -269,7 +289,12 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
       const res = await fetch('/api/products/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug: product.slug, email, payMethod }),
+        body: JSON.stringify({
+          slug: product.slug,
+          email,
+          payMethod,
+          origen: origen ?? new URLSearchParams(window.location.search).get('de') ?? undefined,
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -299,10 +324,13 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
       setError(tr.unexpectedError)
       setLoading(false)
     }
-  }, [checkedEmail, email, product.slug, tr])
+  }, [checkedEmail, email, origen, product.slug, tr])
 
   return (
-    <div className="relative w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between">
+    <div
+      id={product.slug}
+      className="relative w-full scroll-mt-4 bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between"
+    >
       {product.image?.url ? (
         <div className="aspect-[16/9] bg-gradient-to-br from-accent-400 to-accent-600 overflow-hidden flex items-center justify-center">
           <img
@@ -326,7 +354,12 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
         <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
           <p className="text-2xl font-bold text-accent-600 dark:text-accent-400">{priceFormatted}</p>
         </div>
+        <label htmlFor={emailId} className="-mb-1 text-sm font-semibold text-gray-900 dark:text-white">
+          {tr.emailLabel}
+        </label>
         <input
+          ref={emailInput}
+          id={emailId}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -352,20 +385,24 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
         )}
         <button
           onClick={() => handleBuy('card')}
-          disabled={loading || !email}
+          disabled={loading}
           className="w-full text-center bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-wait text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200"
         >
           {loading ? tr.loading : tr.buyButton(priceFormatted)}
         </button>
         <button
           onClick={() => handleBuy('bizum')}
-          disabled={loading || !email}
+          disabled={loading}
           className="w-full text-center bg-[#00c2c7] hover:bg-[#00aab0] disabled:opacity-60 disabled:cursor-wait text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200"
         >
           {tr.bizumButton}
         </button>
+        {error && (
+          <p role="alert" className="text-sm font-semibold text-red-700 dark:text-red-400">
+            {error}
+          </p>
+        )}
         <p className="text-xs text-gray-500 dark:text-gray-400">{tr.secure}</p>
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       </div>
     </div>
   )

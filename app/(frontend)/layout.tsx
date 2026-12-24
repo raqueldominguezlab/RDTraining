@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
-import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 import Footer from "./_components/Footer";
+import Visitas from "./_components/Visitas";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -48,7 +48,7 @@ export default function RootLayout({
       >
         <main className="flex-1">{children}</main>
         <Footer />
-        <Analytics />
+        <Visitas />
       </body>
     </html>
   );

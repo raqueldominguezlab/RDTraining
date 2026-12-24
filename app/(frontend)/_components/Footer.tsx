@@ -4,7 +4,7 @@ export default function Footer() {
       <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="text-sm">Copyright © Rdtraining {new Date().getFullYear()} reservados todos los derechos.</div>
 
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
           <a
             href="mailto:info@rdtraining.es"
             className="hover:opacity-80 flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors"

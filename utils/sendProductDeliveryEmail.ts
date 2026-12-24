@@ -76,6 +76,12 @@ export function sendProductDeliveryEmail({
   )
 }
 
+// Las cuatro letras que siguen a la fecha en el número de pedido.
+const SALE_ORIGINS: Record<string, string> = {
+  CLIE: 'el correo a antiguos clientes',
+  TEST: 'el correo del test HYROX',
+}
+
 interface SaleNoticeParams {
   buyerEmail: string
   productTitle: string
@@ -100,6 +106,7 @@ export function sendProductSaleNotice({
   deliveryError,
 }: SaleNoticeParams): Promise<EmailResult> {
   const paid = formatEuros(amountCents, 'es')
+  const origin = SALE_ORIGINS[orderId.slice(4, 8)]
   return sendWithRetry(
     {
       from: process.env.CONTACT_EMAIL_FROM || 'noreply@rdtraining.es',
@@ -117,7 +124,8 @@ export function sendProductSaleNotice({
           <p><strong>Plan:</strong> ${escapeHtml(productTitle)}</p>
           <p><strong>Importe:</strong> ${paid} (${escapeHtml(method)})</p>
           <p><strong>Email del cliente:</strong> ${escapeHtml(buyerEmail)}</p>
-          <p><strong>Pedido:</strong> ${escapeHtml(orderId)}</p>
+          <p><strong>Pedido:</strong> ${escapeHtml(orderId)}</p>${origin ? `
+          <p><strong>Viene de:</strong> ${origin}</p>` : ''}
           <p><strong>Enlace de descarga del cliente:</strong><br>
           <a href="${downloadUrl}">${downloadUrl}</a></p>
         </div>

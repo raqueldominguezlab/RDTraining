@@ -53,16 +53,16 @@ export function redsysGatewayUrl(): string {
  * numéricos (MMDD) + 8 alfanuméricos aleatorios. Mismo formato que ya usa
  * generateOrderNumber() en app/(frontend)/pago/PagoContent.tsx.
  */
-export function generateProductOrderNumber(): string {
+export function generateProductOrderNumber(marca = ''): string {
   const now = new Date()
   const mm = String(now.getMonth() + 1).padStart(2, '0')
   const dd = String(now.getDate()).padStart(2, '0')
   const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
   const random = Array.from(
-    { length: 8 },
+    { length: 8 - marca.length },
     () => chars[randomInt(chars.length)]
   ).join('')
-  return `${mm}${dd}${random}`
+  return `${mm}${dd}${marca}${random}`
 }
 
 /** Decodifica Ds_MerchantParameters (Redsys puede usar base64 normal o URL-safe). */
