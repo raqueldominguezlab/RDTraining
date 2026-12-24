@@ -29,6 +29,9 @@ const esDia = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.te
 // por ejemplo para las cuotas, empiezan por el año y el día del año (6358093957z3).
 const esDeLaWeb = (pedido: string) => /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[0-9A-Z]{8}$/.test(pedido)
 
+// Compras de prueba de Jorge: el cobro es real, pero no son ventas. Van aparte, en «pruebas».
+const PRUEBAS = new Set(['1224T55AO6ZU'])
+
 const esCobro = (o: Operacion) => o.tipo !== '3' && o.respuesta !== '' && Number(o.respuesta) <= 100
 const esDevolucion = (o: Operacion) => o.tipo === '3' && Number(o.respuesta) === 900
 const limpia = (o: Operacion) => ({
@@ -56,7 +59,9 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const todas = await operacionesEntre(desde, hasta)
+    const operaciones = await operacionesEntre(desde, hasta)
+    const todas = operaciones.filter((o) => !PRUEBAS.has(o.pedido))
+    const pruebas = operaciones.filter((o) => PRUEBAS.has(o.pedido) && esCobro(o)).map(limpia)
     const cobros = todas.filter(esCobro).map(limpia)
     const devoluciones = todas.filter(esDevolucion).map(limpia)
     const pagados = new Set(cobros.map((c) => c.pedido))
@@ -81,6 +86,7 @@ export async function GET(req: NextRequest) {
         porConcepto,
         cobros,
         devoluciones,
+        pruebas,
         pagosSinTerminar: sinTerminar.size,
       },
       { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } }
