@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { suggestEmail } from '@/utils/suggestEmail'
 
 type Product = {
   id: string
@@ -220,7 +221,11 @@ const productText = {
     buyButton: (price: string) => `Comprar — ${price}`,
     bizumButton: 'Pagar con Bizum',
     loading: 'Conectando con tu banco…',
-    secure: 'Pago seguro con tarjeta o Bizum a través de Redsys. Recibirás el PDF en tu email al instante.',
+    secure:
+      'Pago seguro con tarjeta o Bizum a través de Redsys. Al pagar podrás descargar el PDF, y te lo enviaremos también a este email.',
+    checkEmail: (email: string) => `¿Seguro que tu email es ${email}?`,
+    useSuggested: (email: string) => `Cambiar a ${email}`,
+    keepEmail: 'Si está bien, pulsa otra vez el botón de pago.',
     genericError: 'No se pudo iniciar el pago',
     unexpectedError: 'Error inesperado, inténtalo de nuevo',
   },
@@ -229,7 +234,11 @@ const productText = {
     buyButton: (price: string) => `Buy — ${price}`,
     bizumButton: 'Pay with Bizum',
     loading: 'Connecting to your bank…',
-    secure: 'Secure payment by card or Bizum via Redsys. You will receive the PDF in your email instantly.',
+    secure:
+      'Secure payment by card or Bizum via Redsys. You can download the PDF as soon as you pay, and we will also send it to this email.',
+    checkEmail: (email: string) => `Are you sure your email is ${email}?`,
+    useSuggested: (email: string) => `Change to ${email}`,
+    keepEmail: 'If it is right, press the payment button again.',
     genericError: 'Could not start the payment',
     unexpectedError: 'Unexpected error, please try again',
   },
@@ -239,7 +248,10 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Email por el que ya hemos preguntado; si lo deja igual, se da por bueno.
+  const [checkedEmail, setCheckedEmail] = useState<string | null>(null)
   const tr = productText[locale]
+  const suggestion = checkedEmail === email ? suggestEmail(email) : null
 
   const priceFormatted = new Intl.NumberFormat(locale === 'es' ? 'es-ES' : 'en-GB', {
     style: 'currency',
@@ -248,6 +260,10 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
 
   const handleBuy = useCallback(async (payMethod: 'card' | 'bizum' = 'card') => {
     setError(null)
+    if (checkedEmail !== email && suggestEmail(email)) {
+      setCheckedEmail(email)
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/products/checkout', {
@@ -283,7 +299,7 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
       setError(tr.unexpectedError)
       setLoading(false)
     }
-  }, [email, product.slug, tr])
+  }, [checkedEmail, email, product.slug, tr])
 
   return (
     <div className="relative w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between">
@@ -318,6 +334,22 @@ function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 
           autoComplete="email"
           className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-base"
         />
+        {suggestion && (
+          <div
+            role="alert"
+            className="rounded-lg border border-amber-400 bg-amber-50 dark:bg-amber-900/30 p-3 text-sm text-gray-900 dark:text-white"
+          >
+            <p className="font-semibold break-words">{tr.checkEmail(email)}</p>
+            <button
+              type="button"
+              onClick={() => setEmail(suggestion)}
+              className="mt-2 w-full rounded-lg bg-amber-400 px-3 py-2 font-semibold text-gray-900 break-words"
+            >
+              {tr.useSuggested(suggestion)}
+            </button>
+            <p className="mt-2">{tr.keepEmail}</p>
+          </div>
+        )}
         <button
           onClick={() => handleBuy('card')}
           disabled={loading || !email}

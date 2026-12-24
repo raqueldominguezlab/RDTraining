@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { Resend } from 'resend'
+import { SHOP_EMAIL } from '@/utils/sendProductDeliveryEmail'
 
 // Recordatorio de compra sin terminar. Lo ejecuta el cron de Vercel una vez
 // al día (ver vercel.json). Busca pedidos pending/failed de hace más de 24h
@@ -76,6 +77,7 @@ export async function GET(req: NextRequest) {
     const { error } = await resend.emails.send({
       from: emailFrom,
       to: email,
+      replyTo: SHOP_EMAIL,
       subject: `Tu compra de "${title}" se quedó a medias 🏃‍♀️`,
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto">
@@ -90,8 +92,8 @@ export async function GET(req: NextRequest) {
               Completar mi compra
             </a>
           </p>
-          <p style="color:#666;font-size:13px">¿Tuviste algún problema con el pago?
-          Responde a este correo y te ayudamos.</p>
+          <p style="color:#666;font-size:13px">¿Tuviste algún problema con el pago, o pagaste y no
+          te ha llegado el PDF? Responde a este correo y te ayudamos.</p>
           <p style="color:#666;font-size:13px">Si ya no te interesa, puedes ignorar
           este mensaje: no volveremos a escribirte sobre este pedido.</p>
         </div>

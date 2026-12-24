@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { thankYouUrl } from '@/utils/productDelivery'
 import {
   createRedsysSignature,
   generateProductOrderNumber,
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
     DS_MERCHANT_TRANSACTIONTYPE: '0',
     DS_MERCHANT_TERMINAL: TERMINAL,
     DS_MERCHANT_MERCHANTURL: `${SITE_URL}/api/products/notify`,
-    DS_MERCHANT_URLOK: `${SITE_URL}/gracias-programa`,
+    DS_MERCHANT_URLOK: thankYouUrl(orderId),
     DS_MERCHANT_URLKO: `${SITE_URL}/pago-programa-error`,
     DS_MERCHANT_PRODUCTDESCRIPTION: String(product.title).slice(0, 125),
   }
