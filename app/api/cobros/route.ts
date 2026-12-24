@@ -3,7 +3,8 @@ import { ErrorRedsys, operacionesEntre, type Operacion } from '@/utils/redsysCon
 
 // Lo cobrado según Redsys, para el informe diario y el gadget del móvil. No lleva
 // nombres ni tarjetas.
-//   GET /api/cobros?dia=ayer  (o hoy, en hora de Madrid)
+//   GET /api/cobros          lo de ayer, en hora de Madrid
+//   GET /api/cobros?dia=hoy
 //   GET /api/cobros?desde=AAAA-MM-DD&hasta=AAAA-MM-DD
 //
 // Se usa desde la versión de prueba, que Vercel solo abre a la cuenta de RD
@@ -47,10 +48,9 @@ export async function GET(req: NextRequest) {
   }
 
   const p = req.nextUrl.searchParams
-  const dia = p.get('dia')
-  const unDia = dia === 'hoy' ? hoyEnMadrid() : dia === 'ayer' ? hoyEnMadrid(-1) : null
-  const desde = unDia ?? p.get('desde') ?? hoyEnMadrid(-1)
-  const hasta = unDia ?? p.get('hasta') ?? hoyEnMadrid()
+  const unDia = p.get('dia') === 'hoy' ? hoyEnMadrid() : hoyEnMadrid(-1)
+  const desde = p.get('desde') ?? unDia
+  const hasta = p.get('hasta') ?? p.get('desde') ?? unDia
   if (!esDia(desde) || !esDia(hasta) || desde > hasta || Date.parse(hasta) - Date.parse(desde) > 366 * 864e5) {
     return NextResponse.json({ error: 'Fechas no válidas' }, { status: 400 })
   }
