@@ -13,7 +13,12 @@ export type Informe = {
   cuatroDias: boolean
 }
 
-const API = process.env.INFORMES_URL ?? 'https://hyrox-score.vercel.app/api/informe'
+// Las versiones de prueba de la tienda hablan con la versión de prueba del test.
+const API =
+  process.env.INFORMES_URL ??
+  (process.env.VERCEL_ENV === 'preview'
+    ? 'https://hyrox-score-git-correos-fin-de-ano-raquel-dominguez.vercel.app/api/informe'
+    : 'https://hyrox-score.vercel.app/api/informe')
 
 export const esFicha = (ficha: string) => ficha === 'ejemplo' || /^[0-9a-f]{20}$/.test(ficha)
 
