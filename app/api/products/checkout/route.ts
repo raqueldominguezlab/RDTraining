@@ -11,7 +11,7 @@ import {
 // ── Configuración servidor (NUNCA exponer al cliente) ─────────────────────
 const FUC = process.env.REDSYS_FUC ?? ''
 const TERMINAL = process.env.REDSYS_TERMINAL ?? '1'
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rdtraining.es'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://planes.rdtraining.es'
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

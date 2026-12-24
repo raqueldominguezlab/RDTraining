@@ -8,7 +8,7 @@ import { SHOP_EMAIL } from '@/utils/sendProductDeliveryEmail'
 // al día (ver vercel.json). Busca pedidos pending/failed de hace más de 24h
 // (y menos de 14 días), sin recordatorio previo, cuyo comprador no haya
 // llegado a pagar ese producto por otra vía, y les envía un único email.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rdtraining-serviciosunicos.vercel.app'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://planes.rdtraining.es'
 const MIN_AGE_MS = 24 * 60 * 60 * 1000
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000
 const BATCH = 50

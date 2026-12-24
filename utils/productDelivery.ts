@@ -11,7 +11,7 @@ import { sendProductDeliveryEmail, sendProductSaleNotice } from '@/utils/sendPro
 // Los dos pasan por settleProductOrder. El cliente recibe el PDF por otros dos:
 // el botón de la página de gracias y el email. Así, si falla uno, queda el otro.
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rdtraining.es'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://planes.rdtraining.es'
 
 // Seis meses: el plan de 12 semanas tiene que poder abrirse otra vez en otro
 // móvil. Antes eran 72 horas y los clientes se quedaban sin enlace.
