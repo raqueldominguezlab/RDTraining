@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ErrorRedsys, operacionesEntre, type Operacion } from '@/utils/redsysConsulta'
 
-// GET /api/cobros?desde=AAAA-MM-DD&hasta=AAAA-MM-DD — lo cobrado según Redsys,
-// para el informe diario. Sin fechas, ayer y hoy. No lleva nombres ni tarjetas.
+// Lo cobrado según Redsys, para el informe diario y el gadget del móvil. No lleva
+// nombres ni tarjetas.
+//   GET /api/cobros?dia=ayer  (o hoy, en hora de Madrid)
+//   GET /api/cobros?desde=AAAA-MM-DD&hasta=AAAA-MM-DD
 //
 // Se usa desde la versión de prueba, que Vercel solo abre a la cuenta de RD
 // Training. En la tienda pública no existe si no se llama con CRON_SECRET.
@@ -45,8 +47,10 @@ export async function GET(req: NextRequest) {
   }
 
   const p = req.nextUrl.searchParams
-  const desde = p.get('desde') ?? hoyEnMadrid(-1)
-  const hasta = p.get('hasta') ?? hoyEnMadrid()
+  const dia = p.get('dia')
+  const unDia = dia === 'hoy' ? hoyEnMadrid() : dia === 'ayer' ? hoyEnMadrid(-1) : null
+  const desde = unDia ?? p.get('desde') ?? hoyEnMadrid(-1)
+  const hasta = unDia ?? p.get('hasta') ?? hoyEnMadrid()
   if (!esDia(desde) || !esDia(hasta) || desde > hasta || Date.parse(hasta) - Date.parse(desde) > 366 * 864e5) {
     return NextResponse.json({ error: 'Fechas no válidas' }, { status: 400 })
   }
@@ -63,11 +67,17 @@ export async function GET(req: NextRequest) {
       x.cobros++
       x.euros += c.euros
     }
+    // Las cifras que dibuja el gadget «Informe de RUK», con sus mismos nombres.
+    const deLaWeb = (euros: number) => cobros.filter((c) => c.origen === 'web' && c.euros === euros).length
+    const [w8, w12, team, one] = [40, 60, 79, 149].map(deLaWeb) as [number, number, number, number]
+    const total = cobros.reduce((t, c) => t + c.euros, 0)
+    const gadget = { day: hasta, w8, w12, team, one, other: cobros.length - w8 - w12 - team - one, euros: total }
     return NextResponse.json(
       {
         desde,
         hasta,
-        total: { cobros: cobros.length, euros: cobros.reduce((t, c) => t + c.euros, 0) },
+        total: { cobros: cobros.length, euros: total },
+        gadget,
         porConcepto,
         cobros,
         devoluciones,
