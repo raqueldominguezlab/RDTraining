@@ -1,7 +1,11 @@
 'use server'
 
-import { guardarAviso } from '@/utils/informeTest'
+import { apuntar } from '@/utils/informeTest'
 
 export async function avisame(ficha: string): Promise<boolean> {
-  return guardarAviso(String(ficha))
+  return apuntar(String(ficha), 'avisos')
+}
+
+export async function paginaVista(ficha: string): Promise<void> {
+  await apuntar(String(ficha), 'visto')
 }

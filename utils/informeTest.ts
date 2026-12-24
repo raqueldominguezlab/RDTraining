@@ -31,11 +31,17 @@ export async function pedirInforme(ficha: string): Promise<Informe | null> {
   return r.json()
 }
 
-export async function guardarAviso(ficha: string): Promise<boolean> {
+/**
+ * «avisos»: quiere que le escriban con planes nuevos y ofertas.
+ * «visto»: ha abierto su página, y ya no hace falta recordársela.
+ */
+export async function apuntar(ficha: string, dato: 'avisos' | 'visto'): Promise<boolean> {
   if (!esFicha(ficha)) return false
   try {
     const r = await fetch(`${API}/${ficha}`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [dato]: true }),
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     })

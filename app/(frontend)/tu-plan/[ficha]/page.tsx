@@ -8,6 +8,7 @@ import { pedirInforme, type Informe } from '@/utils/informeTest'
 import { SHOP_EMAIL } from '@/utils/sendProductDeliveryEmail'
 import Avisame from './Avisame'
 import BarraPlan from './BarraPlan'
+import Vista from './Vista'
 
 export const dynamic = 'force-dynamic'
 
@@ -231,6 +232,7 @@ export default async function TuPlanPage({ params }: { params: Promise<{ ficha: 
         </p>
       </div>
 
+      {informe && ficha !== 'ejemplo' && <Vista ficha={ficha} />}
       {plan && (
         <BarraPlan destino={plan.slug} plan={`Plan de ${semanas} semanas`} precio={euros(plan)} />
       )}
