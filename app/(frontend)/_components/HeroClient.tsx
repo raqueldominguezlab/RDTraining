@@ -35,7 +35,7 @@ export default function HeroClient({
   const t = TEXTOS[locale]
 
   return (
-    <section className="relative bg-black text-white md:grid md:min-h-[600px] md:grid-cols-2">
+    <section className="relative overflow-hidden bg-black text-white">
       <div className="absolute inset-x-0 top-0 z-10 mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
         <p className="text-base font-semibold">RD Training</p>
         <div role="group" aria-label="Idioma / Language" className="-mr-2 flex">
@@ -57,7 +57,7 @@ export default function HeroClient({
         </div>
       </div>
 
-      <div className="relative h-[350px] md:order-2 md:h-auto">
+      <div className="relative h-[350px] md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-1/2">
         {image &&
           (isVideo ? (
             <video src={image} autoPlay loop muted playsInline className="h-full w-full object-cover" />
@@ -73,12 +73,12 @@ export default function HeroClient({
           ))}
         {/* Oscurece solo donde hay texto encima: arriba, el menú; abajo (o a la izquierda), el título */}
         <div className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-black/80 to-transparent" />
-        <div className="absolute inset-0 bg-linear-to-t from-black to-transparent to-50% md:bg-linear-to-r md:to-30%" />
+        <div className="absolute -inset-px bg-linear-to-t from-black to-transparent to-50% md:bg-linear-to-r md:to-30%" />
       </div>
 
-      <div className="relative -mt-14 px-6 pb-10 md:mt-0 md:flex md:flex-col md:items-start md:justify-center md:py-24 md:pr-8 lg:pl-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]">
-        <h1 className="text-balance text-[32px] leading-10 font-bold tracking-tight md:text-5xl md:leading-[1.15]">{t.titulo}</h1>
-        <p className="mt-3 max-w-lg text-base leading-7 text-neutral-200 md:mt-5 md:text-xl md:leading-8">{t.texto}</p>
+      <div className="relative mx-auto -mt-14 max-w-6xl px-6 pb-10 md:mt-0 md:flex md:min-h-[600px] md:flex-col md:items-start md:justify-center md:py-24">
+        <h1 className="text-balance text-[32px] leading-10 font-bold tracking-tight md:max-w-1/2 md:text-5xl md:leading-[1.15]">{t.titulo}</h1>
+        <p className="mt-3 text-base leading-7 text-neutral-200 md:mt-5 md:max-w-[min(45%,32rem)] md:text-xl md:leading-8">{t.texto}</p>
         {desde && (
           <a
             href="#servicios"
