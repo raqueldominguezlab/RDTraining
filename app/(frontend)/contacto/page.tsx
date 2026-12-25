@@ -4,14 +4,14 @@ import ContactContent from './ContactContent'
 
 export const metadata: Metadata = {
   title: 'Contacto',
-  description: 'Contacta con Rocío Domínguez para comenzar tu entrenamiento personalizado. Primera sesión gratuita.',
+  description: 'Escribe a Raquel Domínguez para preparar tu próximo HYROX.',
   openGraph: {
     title: 'Contacto | RD Training',
-    description: 'Contacta con Rocío Domínguez para comenzar tu entrenamiento personalizado. Primera sesión gratuita.',
+    description: 'Escribe a Raquel Domínguez para preparar tu próximo HYROX.',
   },
   twitter: {
     title: 'Contacto | RD Training',
-    description: 'Contacta con Rocío Domínguez para comenzar tu entrenamiento personalizado. Primera sesión gratuita.',
+    description: 'Escribe a Raquel Domínguez para preparar tu próximo HYROX.',
   },
 }
 

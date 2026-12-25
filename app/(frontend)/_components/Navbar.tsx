@@ -7,7 +7,7 @@ export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   // Mock data - Será reemplazado por datos del CMS (SiteSettings global)
-  const siteName = "Rocío Domínguez";
+  const siteName = "Raquel Domínguez";
   const navLinks = [
     { label: "Sobre Mí", href: "#about" },
     { label: "Servicios", href: "#services" },
