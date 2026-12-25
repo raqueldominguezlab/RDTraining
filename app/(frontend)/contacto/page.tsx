@@ -6,11 +6,11 @@ export const metadata: Metadata = {
   title: 'Contacto',
   description: 'Contacta con Rocío Domínguez para comenzar tu entrenamiento personalizado. Primera sesión gratuita.',
   openGraph: {
-    title: 'Contacto | Rocío Domínguez',
+    title: 'Contacto | RD Training',
     description: 'Contacta con Rocío Domínguez para comenzar tu entrenamiento personalizado. Primera sesión gratuita.',
   },
   twitter: {
-    title: 'Contacto | Rocío Domínguez',
+    title: 'Contacto | RD Training',
     description: 'Contacta con Rocío Domínguez para comenzar tu entrenamiento personalizado. Primera sesión gratuita.',
   },
 }

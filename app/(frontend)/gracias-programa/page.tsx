@@ -8,7 +8,7 @@ import { SHOP_EMAIL } from '@/utils/sendProductDeliveryEmail'
 import ProductDownload from './ProductDownload'
 
 export const metadata: Metadata = {
-  title: 'Pago completado – RDTraining',
+  title: 'Pago completado',
   robots: { index: false, follow: false },
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Pago completado – RDTraining',
+  title: 'Pago completado',
   robots: { index: false, follow: false },
 }
 

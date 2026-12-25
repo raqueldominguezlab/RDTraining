@@ -7,7 +7,7 @@ import {
 } from '@/utils/redsysSignature'
 
 export const metadata: Metadata = {
-  title: 'Pago no completado – RDTraining',
+  title: 'Pago no completado',
   robots: { index: false, follow: false },
 }
 

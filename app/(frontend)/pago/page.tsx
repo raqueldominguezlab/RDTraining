@@ -3,7 +3,7 @@ import PagoContent from './PagoContent'
 import { getCheckoutService, formatEuros, periodLabel } from '@/utils/servicePricing'
 
 export const metadata: Metadata = {
-  title: 'Completar pago | RDTraining',
+  title: 'Completar pago',
   description: 'Completa el pago de tu servicio de entrenamiento personalizado con RDTraining.',
   robots: { index: false, follow: false },
 }

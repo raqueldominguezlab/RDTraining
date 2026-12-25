@@ -3,7 +3,7 @@ import { downloadHref } from '@/utils/productDelivery'
 import { SHOP_EMAIL } from '@/utils/sendProductDeliveryEmail'
 
 export const metadata: Metadata = {
-  title: 'Descargar tu PDF – RDTraining',
+  title: 'Descargar tu PDF',
   robots: { index: false, follow: false },
 }
 
