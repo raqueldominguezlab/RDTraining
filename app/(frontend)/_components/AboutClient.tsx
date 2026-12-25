@@ -1,5 +1,4 @@
-'use client'
-
+import Image from 'next/image'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import { baseRichTextConverters } from '@/utils/richTextConverters'
@@ -13,63 +12,50 @@ type AboutData = {
   certifications: Array<{ name: string; year?: number }>
 }
 
-const iconMap: Record<string, string> = {
-  muscle: '💪',
-  running: '🏃',
-  group: '👥',
-  target: '🎯',
-  energy: '⚡',
-  trophy: '🏆',
-  heart: '❤️',
-  fire: '🔥',
+/**
+ * En el panel, el título de esta parte es la primera frase del texto («Esto es lo
+ * que te llevas dentro:»). Se saca de ahí para que se lea como título.
+ */
+function separarTitulo(biografia: SerializedEditorState) {
+  const root = biografia?.root as any
+  const primero = root?.children?.[0]
+  const frase: string = (primero?.children ?? []).map((n: any) => n.text ?? '').join('').trim()
+  if (primero?.type !== 'paragraph' || !frase.endsWith(':')) return { titulo: '', texto: biografia }
+  return {
+    titulo: frase.slice(0, -1),
+    texto: { ...biografia, root: { ...root, children: root.children.slice(1) } } as SerializedEditorState,
+  }
 }
 
 export default function AboutClient({ aboutData }: { aboutData: AboutData }) {
+  const { titulo, texto } = aboutData.title
+    ? { titulo: aboutData.title, texto: aboutData.biography }
+    : separarTitulo(aboutData.biography)
+
   return (
-    <section className="w-full py-16 md:py-16 bg-white dark:bg-gray-800">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Hero Intro */}
-        {aboutData.title && (
-          <div className="-mb-4 md:-mb-0">
-            <div className="max-w-4xl mx-auto">
-              <h3 className="text-2xl md:text-3xl lg:text-5xl font-black text-gray-900 dark:text-white mb-6 leading-tight text-center">
-                {aboutData.title}
-              </h3>
-            </div>
-          </div>
-        )}
-
-        {/* Photo + Biography - Alternating Layout */}
-        <div className="mb-20 md:mb-28">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center">
-            {/* Photo */}
-            {aboutData.photo?.url && (
-              <div className="flex items-center justify-center order-2 md:order-1">
-                <div className="relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl">
-                  <img
-                    src={aboutData.photo.url}
-                    alt={aboutData.photo.alt}
-                    className="w-full h-auto max-h-[550px] object-cover"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Biography */}
-            <div className="flex flex-col justify-center order-1 md:order-2">
-              <div className="prose dark:prose-invert max-w-none">
-                <div className="text-gray-700 dark:text-gray-300 leading-relaxed space-y-4 text-lg">
-                  {aboutData.biography && (
-                    <RichText 
-                      data={aboutData.biography} 
-                      converters={baseRichTextConverters}
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
+    <section className="bg-neutral-100 dark:bg-neutral-900">
+      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 md:grid-cols-2 md:items-center md:gap-16 md:py-20">
+        <div>
+          {titulo && (
+            <h2 className="text-[28px] leading-9 font-bold text-balance text-neutral-950 md:text-4xl md:leading-tight dark:text-white">
+              {titulo}
+            </h2>
+          )}
+          <div className="mt-4 space-y-4 text-base leading-7 [&_p]:text-left! text-neutral-800 md:text-lg md:leading-8 dark:text-neutral-200">
+            {texto?.root && <RichText data={texto} converters={baseRichTextConverters} />}
           </div>
         </div>
+        {aboutData.photo?.url && (
+          <div className="relative aspect-4/5 w-full overflow-hidden rounded-xl md:max-w-md md:justify-self-end">
+            <Image
+              src={aboutData.photo.url}
+              alt="Raquel Domínguez, entrenadora de HYROX"
+              fill
+              sizes="(min-width: 768px) 28rem, 100vw"
+              className="object-cover object-top"
+            />
+          </div>
+        )}
       </div>
     </section>
   )

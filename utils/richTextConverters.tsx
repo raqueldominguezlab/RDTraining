@@ -23,8 +23,8 @@ export const baseRichTextConverters: JSXConvertersFunction<DefaultNodeTypes> = (
     const children = nodesToJSX({ nodes: node.children })
     const Tag = node.listType === 'number' ? 'ol' : 'ul'
     const listClass = node.listType === 'number' 
-      ? 'list-decimal list-inside space-y-2 my-4 pl-4'
-      : 'list-disc list-inside space-y-2 my-4 pl-4'
+      ? 'list-decimal list-outside space-y-3 my-4 pl-6'
+      : 'list-disc list-outside space-y-3 my-4 pl-5 marker:text-accent-600 dark:marker:text-accent-400'
     
     return <Tag className={listClass}>{children}</Tag>
   },
@@ -32,7 +32,7 @@ export const baseRichTextConverters: JSXConvertersFunction<DefaultNodeTypes> = (
   // Items de lista
   listitem: ({ node, nodesToJSX }) => {
     const children = nodesToJSX({ nodes: node.children })
-    return <li className="text-gray-700 dark:text-gray-300">{children}</li>
+    return <li className="pl-1 text-neutral-800 dark:text-neutral-200">{children}</li>
   },
   
   // Citas / Blockquotes

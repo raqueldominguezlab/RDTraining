@@ -1,37 +1,23 @@
-'use client'
-
-type GalleryImage = {
-  url: string
-  alt?: string
-}
+import Image from 'next/image'
 
 type GalleryData = {
   sectionTitle?: string
-  images: GalleryImage[]
+  images: Array<{ url: string; alt?: string }>
 }
 
-export default function GalleryClient({ data }: { data: GalleryData }) {
+export default function GalleryClient({ data, locale }: { data: GalleryData; locale: 'es' | 'en' }) {
   if (!data.images || data.images.length === 0) return null
 
   return (
-    <section className="w-full py-16 md:py-24 bg-white dark:bg-gray-800">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        {data.sectionTitle && (
-          <h2 className="text-3xl md:text-4xl font-bold text-center text-gray-900 dark:text-white mb-12">
-            {data.sectionTitle}
-          </h2>
-        )}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {data.images.map((img, i) => (
-            <div
-              key={i}
-              className="aspect-[3/5] rounded-2xl overflow-hidden shadow-lg group"
-            >
-              <img
-                src={img.url}
-                alt={img.alt || ''}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
+    <section className="bg-white dark:bg-neutral-950">
+      <div className="mx-auto max-w-6xl px-6 py-12 md:py-20">
+        <h2 className="text-[28px] leading-9 font-bold text-neutral-950 md:text-4xl md:leading-tight dark:text-white">
+          {data.sectionTitle || (locale === 'es' ? 'Raquel, en el podio' : 'Raquel on the podium')}
+        </h2>
+        <div className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
+          {data.images.map((img) => (
+            <div key={img.url} className="relative aspect-2/3 overflow-hidden rounded-xl">
+              <Image src={img.url} alt={img.alt || ''} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover object-[50%_30%]" />
             </div>
           ))}
         </div>

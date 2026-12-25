@@ -1,20 +1,5 @@
 'use client'
 
-import { useCallback, useState } from 'react'
-import { suggestEmail } from '@/utils/suggestEmail'
-
-type Product = {
-  id: string
-  slug: string
-  title: string
-  shortDescription: string
-  priceCents: number
-  image?: {
-    url: string
-    alt?: string
-  }
-}
-
 type Service = {
   id: string
   slug?: string
@@ -51,12 +36,12 @@ const iconMap: Record<string, string> = {
 
 interface ServicesClientProps {
   services: Service[]
-  products?: Product[]
-  id?: string
   locale?: 'es' | 'en'
 }
 
-export default function ServicesClient({ services, products = [], id, locale = 'es' }: ServicesClientProps) {
+export default function ServicesClient({ services, locale = 'es' }: ServicesClientProps) {
+  if (services.length === 0) return null
+
   const getPriceDisplay = (service: Service) => {
     if (service.price?.customText) {
       return service.price.customText
@@ -77,7 +62,7 @@ export default function ServicesClient({ services, products = [], id, locale = '
   }
 
   return (
-    <section id={id} className="w-full py-16 md:py-24 bg-gray-100 dark:bg-gray-900">
+    <section className="w-full py-16 md:py-24 bg-gray-100 dark:bg-gray-900">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Services Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center">
@@ -197,176 +182,8 @@ export default function ServicesClient({ services, products = [], id, locale = '
               </div>
             </div>
           ))}
-          {products.map((product) => (
-            <ProductBuyCard key={product.id} product={product} locale={locale} />
-          ))}
         </div>
-
-        {/* Empty State */}
-        {services.length === 0 && products.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-gray-500 dark:text-gray-400 text-lg">
-              Próximamente nuevos servicios...
-            </p>
-          </div>
-        )}
       </div>
     </section>
-  )
-}
-
-const productText = {
-  es: {
-    emailPlaceholder: 'tu@email.com',
-    buyButton: (price: string) => `Comprar — ${price}`,
-    bizumButton: 'Pagar con Bizum',
-    loading: 'Conectando con tu banco…',
-    secure:
-      'Pago seguro con tarjeta o Bizum a través de Redsys. Al pagar podrás descargar el PDF, y te lo enviaremos también a este email.',
-    checkEmail: (email: string) => `¿Seguro que tu email es ${email}?`,
-    useSuggested: (email: string) => `Cambiar a ${email}`,
-    keepEmail: 'Si está bien, pulsa otra vez el botón de pago.',
-    genericError: 'No se pudo iniciar el pago',
-    unexpectedError: 'Error inesperado, inténtalo de nuevo',
-  },
-  en: {
-    emailPlaceholder: 'you@email.com',
-    buyButton: (price: string) => `Buy — ${price}`,
-    bizumButton: 'Pay with Bizum',
-    loading: 'Connecting to your bank…',
-    secure:
-      'Secure payment by card or Bizum via Redsys. You can download the PDF as soon as you pay, and we will also send it to this email.',
-    checkEmail: (email: string) => `Are you sure your email is ${email}?`,
-    useSuggested: (email: string) => `Change to ${email}`,
-    keepEmail: 'If it is right, press the payment button again.',
-    genericError: 'Could not start the payment',
-    unexpectedError: 'Unexpected error, please try again',
-  },
-} as const
-
-function ProductBuyCard({ product, locale }: { product: Product; locale: 'es' | 'en' }) {
-  const [email, setEmail] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  // Email por el que ya hemos preguntado; si lo deja igual, se da por bueno.
-  const [checkedEmail, setCheckedEmail] = useState<string | null>(null)
-  const tr = productText[locale]
-  const suggestion = checkedEmail === email ? suggestEmail(email) : null
-
-  const priceFormatted = new Intl.NumberFormat(locale === 'es' ? 'es-ES' : 'en-GB', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(product.priceCents / 100)
-
-  const handleBuy = useCallback(async (payMethod: 'card' | 'bizum' = 'card') => {
-    setError(null)
-    if (checkedEmail !== email && suggestEmail(email)) {
-      setCheckedEmail(email)
-      return
-    }
-    setLoading(true)
-    try {
-      const res = await fetch('/api/products/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug: product.slug, email, payMethod }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        setError(data.error ?? tr.genericError)
-        setLoading(false)
-        return
-      }
-
-      const form = document.createElement('form')
-      form.method = 'POST'
-      form.action = data.redsysUrl
-      const fields: Record<string, string> = {
-        Ds_SignatureVersion: data.Ds_SignatureVersion,
-        Ds_MerchantParameters: data.Ds_MerchantParameters,
-        Ds_Signature: data.Ds_Signature,
-      }
-      for (const [name, value] of Object.entries(fields)) {
-        const input = document.createElement('input')
-        input.type = 'hidden'
-        input.name = name
-        input.value = value
-        form.appendChild(input)
-      }
-      document.body.appendChild(form)
-      form.submit()
-    } catch {
-      setError(tr.unexpectedError)
-      setLoading(false)
-    }
-  }, [checkedEmail, email, product.slug, tr])
-
-  return (
-    <div className="relative w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden flex flex-col justify-between">
-      {product.image?.url ? (
-        <div className="aspect-[16/9] bg-gradient-to-br from-accent-400 to-accent-600 overflow-hidden flex items-center justify-center">
-          <img
-            src={product.image.url}
-            alt={product.image.alt || product.title}
-            className="w-full h-full object-contain"
-          />
-        </div>
-      ) : (
-        <div className="aspect-[16/9] bg-gradient-to-br from-accent-400 to-accent-600 flex items-center justify-center">
-          <span className="text-7xl">📄</span>
-        </div>
-      )}
-
-      <div className="p-6 flex-1">
-        <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">{product.title}</h3>
-        <p className="text-gray-600 dark:text-gray-300 mb-4">{product.shortDescription}</p>
-      </div>
-
-      <div className="p-6 flex flex-col gap-3">
-        <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-          <p className="text-2xl font-bold text-accent-600 dark:text-accent-400">{priceFormatted}</p>
-        </div>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={tr.emailPlaceholder}
-          autoComplete="email"
-          className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-base"
-        />
-        {suggestion && (
-          <div
-            role="alert"
-            className="rounded-lg border border-amber-400 bg-amber-50 dark:bg-amber-900/30 p-3 text-sm text-gray-900 dark:text-white"
-          >
-            <p className="font-semibold break-words">{tr.checkEmail(email)}</p>
-            <button
-              type="button"
-              onClick={() => setEmail(suggestion)}
-              className="mt-2 w-full rounded-lg bg-amber-400 px-3 py-2 font-semibold text-gray-900 break-words"
-            >
-              {tr.useSuggested(suggestion)}
-            </button>
-            <p className="mt-2">{tr.keepEmail}</p>
-          </div>
-        )}
-        <button
-          onClick={() => handleBuy('card')}
-          disabled={loading || !email}
-          className="w-full text-center bg-accent-500 hover:bg-accent-600 disabled:opacity-60 disabled:cursor-wait text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200"
-        >
-          {loading ? tr.loading : tr.buyButton(priceFormatted)}
-        </button>
-        <button
-          onClick={() => handleBuy('bizum')}
-          disabled={loading || !email}
-          className="w-full text-center bg-[#00c2c7] hover:bg-[#00aab0] disabled:opacity-60 disabled:cursor-wait text-white font-semibold py-3 px-6 rounded-lg transition-colors duration-200"
-        >
-          {tr.bizumButton}
-        </button>
-        <p className="text-xs text-gray-500 dark:text-gray-400">{tr.secure}</p>
-        {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      </div>
-    </div>
   )
 }

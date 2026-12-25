@@ -22,8 +22,12 @@ export default function PagoProgramaErrorPage() {
         </div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Pago no completado</h1>
         <p className="text-gray-600 dark:text-gray-300 mb-8">
-          No hemos podido procesar tu pago. Comprueba los datos de tu tarjeta e inténtalo de nuevo.
-          Si el problema persiste, contáctanos.
+          El banco no ha aceptado el pago. Prueba otra vez o paga de la otra forma: con tarjeta o con
+          Bizum. Si sigue igual, escríbeme a{' '}
+          <a href="mailto:info@rdtraining.es" className="underline underline-offset-4">
+            info@rdtraining.es
+          </a>
+          .
         </p>
         <div className="flex flex-col gap-3">
           <Link

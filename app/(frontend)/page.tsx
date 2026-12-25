@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import HomeClient from "./_components/HomeClient"
+import { hoyEnEspana } from "@/utils/planes"
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
             url: heroImage.url,
             width: heroImage.width || 1200,
             height: heroImage.height || 630,
-            alt: heroImage.alt || 'Rocío Domínguez - Entrenamiento Personalizado',
+            alt: 'Raquel Domínguez con la medalla de HYROX',
           }],
         }),
       },
@@ -44,128 +45,44 @@ export default async function Home() {
   const payload = await getPayload({ config })
   
   // Fetch data for both locales
-  const [heroDataEs, heroDataEn, servicesEs, servicesEn, productsEs, productsEn, aboutSectionEs, aboutSectionEn, bestForYouEs, bestForYouEn, galleryEs, galleryEn] = await Promise.all([
-    fetchHeroData(payload, 'es'),
-    fetchHeroData(payload, 'en'),
+  const [hero, servicesEs, servicesEn, productsEs, productsEn, aboutSectionEs, aboutSectionEn, galleryEs, galleryEn] = await Promise.all([
+    fetchHero(payload),
     fetchServices(payload, 'es'),
     fetchServices(payload, 'en'),
     fetchProducts(payload, 'es'),
     fetchProducts(payload, 'en'),
     fetchAboutSection(payload, 'es'),
     fetchAboutSection(payload, 'en'),
-    fetchBestForYou(payload, 'es'),
-    fetchBestForYou(payload, 'en'),
     fetchGallery(payload, 'es'),
     fetchGallery(payload, 'en'),
   ])
 
   return (
     <HomeClient
-      heroDataEs={heroDataEs}
-      heroDataEn={heroDataEn}
+      hero={hero}
+      hoy={hoyEnEspana()}
       servicesEs={servicesEs}
       servicesEn={servicesEn}
       productsEs={productsEs}
       productsEn={productsEn}
       aboutSectionEs={aboutSectionEs}
       aboutSectionEn={aboutSectionEn}
-      bestForYouEs={bestForYouEs}
-      bestForYouEn={bestForYouEn}
       galleryEs={galleryEs}
       galleryEn={galleryEn}
     />
   )
 }
 
-async function fetchHeroData(payload: any, locale: 'es' | 'en') {
-  const defaultStatements = locale === 'es'
-    ? [
-        {
-          statement: {
-            root: {
-              children: [
-                {
-                  type: 'paragraph',
-                  children: [
-                    { type: 'text', text: 'Tu cuerpo ', format: 0 },
-                    { type: 'text', text: 'SÍ puede', format: 1 },
-                    { type: 'text', text: ' conquistar los 8km', format: 0 },
-                  ],
-                },
-              ],
-            },
-          },
-        },
-        {
-          statement: {
-            root: {
-              children: [
-                {
-                  type: 'paragraph',
-                  children: [
-                    { type: 'text', text: 'Tu mente ', format: 0 },
-                    { type: 'text', text: 'SÍ puede', format: 1 },
-                    { type: 'text', text: ' superar el wall ball', format: 0 },
-                  ],
-                },
-              ],
-            },
-          },
-        },
-      ]
-    : [
-        {
-          statement: {
-            root: {
-              children: [
-                {
-                  type: 'paragraph',
-                  children: [
-                    { type: 'text', text: 'Your body ', format: 0 },
-                    { type: 'text', text: 'CAN', format: 1 },
-                    { type: 'text', text: ' conquer the 8km', format: 0 },
-                  ],
-                },
-              ],
-            },
-          },
-        },
-      ]
-
+// Del panel se usa la foto de arriba. El texto y el botón están en HeroClient:
+// dicen qué se vende y desde cuánto, con el precio de los planes activos.
+async function fetchHero(payload: any) {
   try {
-    const homeHero: any = await (payload as any).findGlobal({
-      slug: 'home-hero',
-      locale: locale,
-    })
-
-    const heroMedia = typeof homeHero?.heroImage === 'object' && homeHero?.heroImage?.url
-      ? homeHero.heroImage
-      : null
-
-    return {
-      heroImage: heroMedia?.url || '/images/hero-placeholder.jpg',
-      heroMimeType: heroMedia?.mimeType || '',
-      statements: homeHero?.statements?.length > 0 ? homeHero.statements : defaultStatements,
-      ctaText: homeHero?.ctaText || (locale === 'es' ? 'Entrena conmigo GRATIS' : 'Train with me FREE'),
-      ctaLink: homeHero?.ctaLink || '#contacto',
-      ctaSecondaryText: homeHero?.ctaSecondaryText || undefined,
-      ctaSecondaryLink: homeHero?.ctaSecondaryLink || undefined,
-      badgeText: homeHero?.badgeText || (locale === 'es' ? 'HYROX PERFORMANCE COACH' : 'HYROX PERFORMANCE COACH'),
-      scrollText: homeHero?.scrollText || (locale === 'es' ? 'Descubre más' : 'Discover more'),
-    }
+    const homeHero: any = await payload.findGlobal({ slug: 'home-hero', locale: 'es' })
+    const media = typeof homeHero?.heroImage === 'object' ? homeHero.heroImage : null
+    return { image: media?.url ?? null, isVideo: Boolean(media?.mimeType?.startsWith('video/')) }
   } catch (error) {
-    console.error(`Error loading Hero data for locale ${locale}:`, error)
-    return {
-      heroImage: '/images/hero-placeholder.jpg',
-      heroMimeType: '',
-      statements: defaultStatements,
-      ctaText: locale === 'es' ? 'Entrena conmigo GRATIS' : 'Train with me FREE',
-      ctaLink: '#contacto',
-      ctaSecondaryText: undefined,
-      ctaSecondaryLink: undefined,
-      badgeText: locale === 'es' ? 'HYROX PERFORMANCE COACH' : 'HYROX PERFORMANCE COACH',
-      scrollText: locale === 'es' ? 'Descubre más' : 'Discover more',
-    }
+    console.error('Error loading Hero data:', error)
+    return { image: null, isVideo: false }
   }
 }
 
@@ -248,7 +165,7 @@ async function fetchAboutSection(payload: any, locale: 'es' | 'en') {
       subtitle: section?.subtitle || '',
       photo: section?.photo?.url ? {
         url: section.photo.url,
-        alt: section.photo.alt || 'Foto de Rocío',
+        alt: section.photo.alt || 'Raquel Domínguez',
       } : undefined,
       biography: section?.biography || {},
       philosophyPillars: section?.philosophyPillars || [],
@@ -264,36 +181,6 @@ async function fetchAboutSection(payload: any, locale: 'es' | 'en') {
       philosophyPillars: [],
       certifications: [],
     }
-  }
-}
-
-async function fetchBestForYou(payload: any, locale: 'es' | 'en') {
-  const defaults = {
-    sectionTitle: locale === 'es' ? 'Lo mejor para ti' : 'The best for you',
-    sectionSubtitle: undefined as string | undefined,
-    tabs: [] as Array<{ tabTitle: string; image: { url: string; alt?: string; mimeType?: string }; url: string }>,
-  }
-
-  try {
-    const section = await (payload as any).findGlobal({
-      slug: 'best-for-you',
-      locale: locale,
-    })
-
-    return {
-      sectionTitle: section?.sectionTitle || defaults.sectionTitle,
-      sectionSubtitle: section?.sectionSubtitle || undefined,
-      tabs: (section?.tabs || []).map((tab: any) => ({
-        tabTitle: tab.tabTitle || '',
-        image: tab.image?.url
-          ? { url: tab.image.url, alt: tab.image.alt || tab.tabTitle, mimeType: tab.image.mimeType }
-          : { url: '', alt: '' },
-        url: tab.url || '#',
-      })),
-    }
-  } catch (error) {
-    console.error(`Error loading BestForYou for locale ${locale}:`, error)
-    return defaults
   }
 }
 
