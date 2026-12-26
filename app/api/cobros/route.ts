@@ -6,6 +6,8 @@ import { ErrorRedsys, operacionesEntre, type Operacion } from '@/utils/redsysCon
 //   GET /api/cobros          lo de ayer, en hora de Madrid
 //   GET /api/cobros?dia=hoy
 //   GET /api/cobros?desde=AAAA-MM-DD&hasta=AAAA-MM-DD
+//   GET /api/cobros?dia=gadget   solo lo que dibuja el gadget: lo de hoy si ya hay
+//                                cobros y, si no, lo de ayer, con el mes al lado
 //
 // Se usa desde la versión de prueba, que Vercel solo abre a la cuenta de RD
 // Training. En la tienda pública no existe si no se llama con CRON_SECRET.
@@ -50,6 +52,35 @@ const limpia = (o: Operacion) => ({
   origen: esDeLaApp(o.pedido) ? 'app' : esDeLaWeb(o.pedido) ? 'web' : 'enlace de pago',
 })
 
+type Cobro = ReturnType<typeof limpia>
+const suma = (cobros: Cobro[]) => cobros.reduce((t, c) => t + c.euros, 0)
+
+// Las cifras que dibuja el gadget «Informe de RUK», con sus mismos nombres.
+const cifras = (day: string, cobros: Cobro[]) => {
+  const deLaWeb = (euros: number) => cobros.filter((c) => c.origen === 'web' && c.euros === euros).length
+  const [w8, w12, team, one] = [40, 60, 79, 149].map(deLaWeb) as [number, number, number, number]
+  const app = cobros.filter((c) => c.origen === 'app').length
+  return { day, w8, w12, team, one, app, other: cobros.length - w8 - w12 - team - one - app, euros: suma(cobros) }
+}
+
+// El mismo día del mes anterior, sin pasarse de su final: del 31 de diciembre al 30 de noviembre.
+const unMesAntes = (dia: string) => {
+  const [a, m, d] = dia.split('-').map(Number) as [number, number, number]
+  const ultimo = new Date(Date.UTC(a, m - 1, 0)).getUTCDate()
+  return new Date(Date.UTC(a, m - 2, Math.min(d, ultimo))).toISOString().slice(0, 10)
+}
+
+// month: lo cobrado en el mes hasta ese día. last: en los mismos días del mes anterior.
+async function paraElGadget() {
+  const [ayer, hoy] = [hoyEnMadrid(-1), hoyEnMadrid()]
+  const operaciones = await operacionesEntre(`${unMesAntes(ayer).slice(0, 7)}-01`, hoy)
+  const cobros = operaciones.filter((o) => !PRUEBAS.has(o.pedido) && esCobro(o)).map(limpia)
+  const entre = (a: string, b: string) => cobros.filter((c) => c.fecha >= a && c.fecha <= b)
+  const day = entre(hoy, hoy).length ? hoy : ayer
+  const delMes = (dia: string) => suma(entre(`${dia.slice(0, 7)}-01`, dia))
+  return { ...cifras(day, entre(day, day)), month: delMes(day), last: delMes(unMesAntes(day)) }
+}
+
 export async function GET(req: NextRequest) {
   const secreto = process.env.CRON_SECRET
   const conClave = !!secreto && req.headers.get('authorization') === `Bearer ${secreto}`
@@ -57,7 +88,21 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'No existe' }, { status: 404 })
   }
 
+  const cabeceras = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }
+  const fallo = (e: unknown) => {
+    const error = e instanceof ErrorRedsys ? e.message : 'No se ha podido consultar Redsys'
+    console.error('[Cobros]', e)
+    return NextResponse.json({ error }, { status: 502 })
+  }
+
   const p = req.nextUrl.searchParams
+  if (p.get('dia') === 'gadget') {
+    try {
+      return NextResponse.json({ gadget: await paraElGadget() }, { headers: cabeceras })
+    } catch (e) {
+      return fallo(e)
+    }
+  }
   const unDia = p.get('dia') === 'hoy' ? hoyEnMadrid() : hoyEnMadrid(-1)
   const desde = p.get('desde') ?? unDia
   const hasta = p.get('hasta') ?? p.get('desde') ?? unDia
@@ -79,29 +124,21 @@ export async function GET(req: NextRequest) {
       x.cobros++
       x.euros += c.euros
     }
-    // Las cifras que dibuja el gadget «Informe de RUK», con sus mismos nombres.
-    const deLaWeb = (euros: number) => cobros.filter((c) => c.origen === 'web' && c.euros === euros).length
-    const [w8, w12, team, one] = [40, 60, 79, 149].map(deLaWeb) as [number, number, number, number]
-    const app = cobros.filter((c) => c.origen === 'app').length
-    const total = cobros.reduce((t, c) => t + c.euros, 0)
-    const gadget = { day: hasta, w8, w12, team, one, app, other: cobros.length - w8 - w12 - team - one - app, euros: total }
     return NextResponse.json(
       {
         desde,
         hasta,
-        total: { cobros: cobros.length, euros: total },
-        gadget,
+        total: { cobros: cobros.length, euros: suma(cobros) },
+        gadget: cifras(hasta, cobros),
         porConcepto,
         cobros,
         devoluciones,
         pruebas,
         pagosSinTerminar: sinTerminar.size,
       },
-      { headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } }
+      { headers: cabeceras }
     )
   } catch (e) {
-    const error = e instanceof ErrorRedsys ? e.message : 'No se ha podido consultar Redsys'
-    console.error('[Cobros]', e)
-    return NextResponse.json({ error }, { status: 502 })
+    return fallo(e)
   }
 }
