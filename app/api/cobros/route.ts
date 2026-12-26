@@ -28,9 +28,11 @@ const esDia = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.te
 // por el mes y el día (1224T55AO6ZU). Los enlaces de pago que se crean en Redsys,
 // por ejemplo para las cuotas, empiezan por el año y el día del año (6358093957z3).
 const esDeLaWeb = (pedido: string) => /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[0-9A-Z]{8}$/.test(pedido)
+// Los de la app de entrenamientos (app.rdtraining.es) llevan APP detrás de las cuatro cifras: 8526APP9UDHA.
+const esDeLaApp = (pedido: string) => /^\d{4}APP[0-9A-Z]{5}$/.test(pedido)
 
 // Compras de prueba de Jorge: el cobro es real, pero no son ventas. Van aparte, en «pruebas».
-const PRUEBAS = new Set(['1224T55AO6ZU'])
+const PRUEBAS = new Set(['1224T55AO6ZU', '8526APP9UDHA'])
 
 const esCobro = (o: Operacion) => o.tipo !== '3' && o.respuesta !== '' && Number(o.respuesta) <= 100
 const esDevolucion = (o: Operacion) => o.tipo === '3' && Number(o.respuesta) === 900
@@ -39,8 +41,13 @@ const limpia = (o: Operacion) => ({
   hora: o.hora,
   pedido: o.pedido,
   euros: o.centimos / 100,
-  concepto: CONCEPTOS[o.centimos] ?? 'Otro importe',
-  origen: esDeLaWeb(o.pedido) ? 'web' : 'enlace de pago',
+  // En la app solo se vende la programación online, y hay precios especiales: 40 € ahí no es un plan en PDF.
+  concepto: esDeLaApp(o.pedido)
+    ? o.centimos === 7900 || o.centimos === 14900
+      ? CONCEPTOS[o.centimos]
+      : 'Programación online, precio especial'
+    : (CONCEPTOS[o.centimos] ?? 'Otro importe'),
+  origen: esDeLaApp(o.pedido) ? 'app' : esDeLaWeb(o.pedido) ? 'web' : 'enlace de pago',
 })
 
 export async function GET(req: NextRequest) {
@@ -75,8 +82,9 @@ export async function GET(req: NextRequest) {
     // Las cifras que dibuja el gadget «Informe de RUK», con sus mismos nombres.
     const deLaWeb = (euros: number) => cobros.filter((c) => c.origen === 'web' && c.euros === euros).length
     const [w8, w12, team, one] = [40, 60, 79, 149].map(deLaWeb) as [number, number, number, number]
+    const app = cobros.filter((c) => c.origen === 'app').length
     const total = cobros.reduce((t, c) => t + c.euros, 0)
-    const gadget = { day: hasta, w8, w12, team, one, other: cobros.length - w8 - w12 - team - one, euros: total }
+    const gadget = { day: hasta, w8, w12, team, one, app, other: cobros.length - w8 - w12 - team - one - app, euros: total }
     return NextResponse.json(
       {
         desde,
