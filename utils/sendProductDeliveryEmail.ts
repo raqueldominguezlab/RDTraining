@@ -1,5 +1,5 @@
 import { Resend } from 'resend'
-import { escapeHtml, formatEuros } from '@/utils/servicePricing'
+import { escapeHtml, formatEuros, mailLink } from '@/utils/servicePricing'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -104,8 +104,9 @@ export function sendProductSaleNotice({
     {
       from: process.env.CONTACT_EMAIL_FROM || 'noreply@rdtraining.es',
       to: SHOP_EMAIL,
-      // Si la dirección no vale, tampoco valdría aquí y se perdería el aviso.
-      ...(deliveryError ? {} : { replyTo: buyerEmail }),
+      // Nunca la dirección del cliente: si es de Gmail u otro correo gratuito, el buzón
+      // de Hostinger toma el aviso por spam. Para escribirle está el enlace de abajo.
+      replyTo: SHOP_EMAIL,
       subject: `${deliveryError ? '⚠️ Venta SIN entregar por email' : '✅ Venta'}: ${productTitle} – ${paid}`,
       html: `
         <div style="font-family:sans-serif;max-width:560px">
@@ -116,10 +117,12 @@ export function sendProductSaleNotice({
           dirección esté bien escrita y pásale el enlace de abajo.</p>`}
           <p><strong>Plan:</strong> ${escapeHtml(productTitle)}</p>
           <p><strong>Importe:</strong> ${paid} (${escapeHtml(method)})</p>
-          <p><strong>Email del cliente:</strong> ${escapeHtml(buyerEmail)}</p>
+          <p><strong>Email del cliente:</strong> ${mailLink(buyerEmail)}</p>
           <p><strong>Pedido:</strong> ${escapeHtml(orderId)}</p>
           <p><strong>Enlace de descarga del cliente:</strong><br>
           <a href="${downloadUrl}">${downloadUrl}</a></p>
+          <p style="font-size:12px;color:#666">Para escribir al cliente, toca su email. Si respondes
+          a este aviso, el mensaje te llega a ti.</p>
         </div>
       `,
     },

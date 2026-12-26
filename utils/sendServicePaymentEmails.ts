@@ -1,5 +1,5 @@
 import { Resend } from 'resend'
-import { escapeHtml, formatEuros, type BuyerData } from '@/utils/servicePricing'
+import { escapeHtml, formatEuros, mailLink, type BuyerData } from '@/utils/servicePricing'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -32,7 +32,6 @@ export async function sendServicePaymentEmails({
   const emailTo = process.env.CONTACT_EMAIL_TO || 'info@rdtraining.es'
 
   const name = escapeHtml(buyer.n)
-  const email = escapeHtml(buyer.e)
   const phone = buyer.p ? escapeHtml(buyer.p) : ''
   const title = escapeHtml(serviceTitle)
   const paid = formatEuros(paidCents, 'es')
@@ -46,7 +45,8 @@ export async function sendServicePaymentEmails({
       resend.emails.send({
         from: emailFrom,
         to: emailTo,
-        replyTo: buyer.e,
+        // Nunca la dirección del cliente: con un Gmail, el aviso cae en spam.
+        replyTo: emailTo,
         subject: `✅ Pago confirmado ${paid} – ${serviceTitle} – ${buyer.n}`,
         html: `
           <div style="font-family:sans-serif;max-width:560px">
@@ -59,12 +59,13 @@ export async function sendServicePaymentEmails({
             <p style="color:#b91c1c"><strong>Atención:</strong> el precio actual del servicio es
             ${formatEuros(expectedCents as number, 'es')}. Revisa este cobro.</p>` : ''}
             <p><strong>Nombre:</strong> ${name}</p>
-            <p><strong>Email:</strong> ${email}</p>${phone ? `
+            <p><strong>Email:</strong> ${mailLink(buyer.e)}</p>${phone ? `
             <p><strong>Teléfono:</strong> ${phone}</p>` : ''}${authCode ? `
             <p><strong>Código de autorización:</strong> ${escapeHtml(authCode)}</p>` : ''}${payMethod ? `
             <p><strong>Método:</strong> ${escapeHtml(payMethod)}</p>` : ''}
             <hr>
-            <p style="font-size:12px;color:#666">Pago único: no se renueva automáticamente.
+            <p style="font-size:12px;color:#666">Para escribir al cliente, toca su email.
+            Pago único: no se renueva automáticamente.
             ${new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</p>
           </div>
         `,

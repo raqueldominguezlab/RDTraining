@@ -138,3 +138,9 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 }
+
+/** Dirección que se toca para escribir. Codificada: lo que ponga el cliente no puede añadir destinatarios. */
+export function mailLink(email: string): string {
+  const to = encodeURIComponent(email).replace(/%40/g, '@').replace(/%2B/g, '+')
+  return `<a href="mailto:${escapeHtml(to)}">${escapeHtml(email)}</a>`
+}
